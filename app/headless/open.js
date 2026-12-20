@@ -15,6 +15,8 @@ const folderNames = {
   pictures: "Pictures",
   videos: "Videos",
 };
+// A Mac keeps videos in Movies, where the app opens them and saves recordings.
+const macFolderNames = { ...folderNames, videos: "Movies" };
 const launchers = { darwin: "/usr/bin/open", win32: "explorer.exe" };
 
 function detach(file, args, run = spawn) {
@@ -45,7 +47,7 @@ function createOpen({
   const launcher = launchers[platform] || "xdg-open";
   return async function open(name) {
     if (folders.includes(name)) {
-      const dir = path.join(home, folderNames[name]);
+      const dir = path.join(home, (mac ? macFolderNames : folderNames)[name]);
       if (!fs.existsSync(dir))
         throw Error("Could not open the " + name + " folder.");
       // explorer.exe exits with 1 even on success, so don't wait on it.

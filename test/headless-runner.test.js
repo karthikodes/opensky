@@ -473,3 +473,22 @@ test("open uses fixed tables per platform without a shell", async () => {
   );
   fs.rmSync(home, { recursive: true });
 });
+
+test("open videos finds Movies on a Mac, like the app", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-open-"));
+  fs.mkdirSync(path.join(home, "Movies"));
+  fs.mkdirSync(path.join(home, "Videos"));
+  const calls = [];
+  const exec = async (file, args) => calls.push([file, ...args]);
+  const run = fakeSpawn(calls);
+  try {
+    await createOpen({ platform: "darwin", home, exec, run })("videos");
+    await createOpen({ platform: "linux", home, exec, run })("videos");
+    assert.deepEqual(calls, [
+      ["/usr/bin/open", path.join(home, "Movies")],
+      ["xdg-open", path.join(home, "Videos")],
+    ]);
+  } finally {
+    fs.rmSync(home, { recursive: true });
+  }
+});
