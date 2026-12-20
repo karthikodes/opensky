@@ -16,6 +16,33 @@ const folderNames = {
   videos: "Videos",
 };
 const launchers = { darwin: "/usr/bin/open", win32: "explorer.exe" };
+// Linux desktops can rename these folders, often into the system language.
+// The app finds them through user-dirs.dirs, so the CLI reads that file too.
+const xdgNames = {
+  desktop: "DESKTOP",
+  downloads: "DOWNLOAD",
+  documents: "DOCUMENTS",
+  pictures: "PICTURES",
+  videos: "VIDEOS",
+};
+function xdgFolder(name, home, env) {
+  const custom = env.XDG_CONFIG_HOME;
+  const config = path.isAbsolute(custom || "")
+    ? custom
+    : path.join(home, ".config");
+  let text;
+  try {
+    text = fs.readFileSync(path.join(config, "user-dirs.dirs"), "utf8");
+  } catch {
+    return null;
+  }
+  const line = new RegExp(
+    "^XDG_" + xdgNames[name] + '_DIR="(\\$HOME/|/)([^"]*)"',
+    "m",
+  ).exec(text);
+  if (!line) return null;
+  return line[1] === "/" ? "/" + line[2] : path.join(home, line[2]);
+}
 
 function detach(file, args, run = spawn) {
   return new Promise((resolve, reject) => {
@@ -37,6 +64,7 @@ function createOpen({
   platform = process.platform,
   driver,
   home = os.homedir(),
+  env = process.env,
   exec = promisify(execFile),
   run = spawn,
   openApp = openWindowsApp,
@@ -46,7 +74,9 @@ function createOpen({
   return async function open(name) {
     if (folders.includes(name)) {
       const folder = mac && name === "videos" ? "Movies" : folderNames[name];
-      const dir = path.join(home, folder);
+      const dir =
+        (platform === "linux" && xdgFolder(name, home, env)) ||
+        path.join(home, folder);
       if (!fs.existsSync(dir))
         throw Error("Could not open the " + name + " folder.");
       // explorer.exe exits with 1 even on success, so don't wait on it.

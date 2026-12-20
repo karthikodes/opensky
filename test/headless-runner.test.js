@@ -516,6 +516,51 @@ test("open videos uses Movies only on a Mac", async (t) => {
   ]);
 });
 
+test("open on Linux finds folders the desktop renamed, like the app", async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-open-"));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const shared = path.join(home, "Shared pictures");
+  const write = (dir, lines) => {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "user-dirs.dirs"), lines.join("\n"));
+  };
+  write(path.join(home, ".config"), [
+    "# Written by xdg-user-dirs-update",
+    'XDG_DESKTOP_DIR="$HOME/Schreibtisch"',
+    'XDG_VIDEOS_DIR="$HOME/Vidéos"',
+    'XDG_PICTURES_DIR="' + shared + '"',
+  ]);
+  write(path.join(home, "elsewhere"), ['XDG_DOCUMENTS_DIR="$HOME/Dokumente"']);
+  for (const dir of ["Schreibtisch", "Vidéos", "Downloads", "Desktop"])
+    fs.mkdirSync(path.join(home, dir));
+  fs.mkdirSync(shared);
+  fs.mkdirSync(path.join(home, "Dokumente"));
+  const calls = [];
+  const open = (platform, name, env = {}) =>
+    createOpen({
+      platform,
+      home,
+      env,
+      exec: async (file, args) => calls.push([file, ...args]),
+      run: fakeSpawn(calls),
+    })(name);
+  for (const name of ["desktop", "videos", "pictures", "downloads"])
+    await open("linux", name);
+  await open("linux", "documents", {
+    XDG_CONFIG_HOME: path.join(home, "elsewhere"),
+  });
+  // Only Linux desktops rename them on disk.
+  await open("win32", "desktop");
+  assert.deepEqual(calls, [
+    ["xdg-open", path.join(home, "Schreibtisch")],
+    ["xdg-open", path.join(home, "Vidéos")],
+    ["xdg-open", shared],
+    ["xdg-open", path.join(home, "Downloads")],
+    ["xdg-open", path.join(home, "Dokumente")],
+    ["explorer.exe", path.join(home, "Desktop")],
+  ]);
+});
+
 test("open uses fixed tables per platform without a shell", async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-open-"));
   fs.mkdirSync(path.join(home, "Downloads"));

@@ -21,7 +21,7 @@ printf 'scroll down\nwhat changed?\n' | node bin/opensky-cli.js
 | `--slow`          | Move the pointer slowly.                                  |
 | `-h`, `--help`    | Show usage.                                               |
 
-Text requests only. For the built-in `type` command, spaces and tabs after the first separating space are part of the text, including any at the end. Quote the whole request in your shell to keep them. The videos folder is Movies on a Mac and Videos on Windows and Linux.
+Text requests only. For the built-in `type` command, spaces and tabs after the first separating space are part of the text, including any at the end. Quote the whole request in your shell to keep them. The videos folder is Movies on a Mac and Videos on Windows and Linux. On Linux, folders your desktop renamed, such as `~/Bilder`, are found through `~/.config/user-dirs.dirs`, as in the app.
 
 ## Choose a provider
 
