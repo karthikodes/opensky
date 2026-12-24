@@ -521,6 +521,25 @@ test("a reply is shown as text, with only bold, lists and web addresses formatte
   assert.deepEqual([...last.children], ["http://example.com"]);
 });
 
+test("steps in a reply keep their numbers across blank lines and bullets", async () => {
+  const { get, ui } = loadBar();
+  for (const [text, expected] of [
+    ["1. Open\n\n2. Choose\n\n3. Save", ["ol 1", "ol 2", "ol 3"]],
+    ["1. Open\n   - Dock\n2. Choose\n3. Save", ["ol 1", "ul", "ol 2"]],
+    ["24. Dezember ist ein Donnerstag.", ["ol 24"]],
+    ["2026. That was the year.", ["p"]],
+  ]) {
+    await ui("end", { kind: "reply", text });
+    const [reply] = get("sheet").children;
+    assert.deepEqual(
+      [...reply.children].map(({ localName, start }) =>
+        [localName, start].filter(Boolean).join(" "),
+      ),
+      expected,
+    );
+  }
+});
+
 test("download progress doesn't cover a reply or come back after it is closed", async () => {
   const { get, ui, text } = loadBar();
   const update = (percent) =>

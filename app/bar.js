@@ -195,11 +195,16 @@ function reply(text) {
   const node = h(".reply", { tabindex: "0", dir: "auto", lang: input.lang });
   let list;
   for (const line of text.split("\n")) {
-    const item = /^\s*(?:([-*•])|\d+[.)])\s+(.+)/.exec(line);
+    // Numbers have room for two digits. A year at the start of a line is text.
+    const item = /^\s*(?:([-*•])|(\d{1,2})[.)])\s+(.+)/.exec(line);
     if (item) {
-      const kind = item[1] ? "ul" : "ol";
-      if (list?.localName !== kind) node.append((list = h(kind)));
-      list.append(h("li", null, ...inline(item[2])));
+      const [, bullet, number, content] = item;
+      const kind = bullet ? "ul" : "ol";
+      // A blank line or a bullet between two steps starts another list. Count
+      // on from the number in the reply, or every step would be number 1.
+      if (list?.localName !== kind)
+        node.append((list = h(kind, { start: number })));
+      list.append(h("li", null, ...inline(content)));
       continue;
     }
     list = null;
