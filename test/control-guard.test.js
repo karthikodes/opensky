@@ -177,6 +177,30 @@ test("exact local pointing rechecks identity and never presses a button", async 
     assert(!events.includes("press"));
   }
 });
+test("pointing takes the same polite words as other built-in commands", async () => {
+  for (const input of [
+    "Hey Opensky, point to the Search button",
+    "Can you point to the Search button?",
+    "Please could you highlight the Search button",
+    "Point to the Search button, please.",
+  ]) {
+    const { guard, events } = setup();
+    assert.equal(await guard.point(input), true, input);
+    assert.deepEqual(events, [
+      "matches",
+      { action: "label", x: 500, y: 500, text: "Search button" },
+    ]);
+  }
+  // Other requests still go to the AI in one piece.
+  for (const input of [
+    "Can you find the Search button?",
+    "Please don’t point to the Search button",
+  ]) {
+    const { guard, events } = setup();
+    assert.equal(await guard.point(input), false, input);
+    assert.deepEqual(events, []);
+  }
+});
 test("Chinese pointing marks a unique button locally and checks its identity", async () => {
   for (const [language, input, name, label] of [
     ["auto", "指出静音按钮", "静音", "静音按钮"],

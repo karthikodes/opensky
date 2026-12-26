@@ -158,9 +158,11 @@ function hit(items, x, y) {
 
 function pointTarget(text, language = "auto", limit = 96) {
   if (typeof text !== "string") return;
-  const command = text.trim();
+  // Loaded here because the worker that reads controls needs only this file.
+  const { withoutCommandPrefix } = require("../commands");
+  const command = withoutCommandPrefix(text.trim());
   const label =
-    /^(?:point (?:to|at)|highlight) (?:the )?(.{1,160}?)\s*[.?]?$/i.exec(
+    /^(?:point (?:to|at)|highlight) (?:the )?(.{1,160}?)(?:,? please)?\s*[.?]?$/i.exec(
       command,
     )?.[1];
   if (label) return label.length <= limit ? { label } : undefined;
